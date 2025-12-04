@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Tra Cứu Số Điện Thoại</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 16px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            color: #4F46E5;
+            font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Search Section */
+        .search-section {
+            padding: 20px;
+            background: white;
+            margin: 0;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 16px 16px 48px;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #F9FAFB;
+            min-height: 120px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #4F46E5;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 16px;
+            color: #9CA3AF;
+            font-size: 20px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #F3F4F6;
+            color: #374151;
+        }
+
+        .btn-secondary:active {
+            background: #E5E7EB;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            margin: 0;
+            border-top: 1px solid #E5E7EB;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4F46E5;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 4px;
+        }
+
+        /* Results Section */
+        .results-section {
+            padding: 20px;
+            background: #F9FAFB;
+            min-height: calc(100vh - 400px);
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F3F4F6;
+        }
+
+        .result-id {
+            font-weight: 700;
+            color: #4F46E5;
+            font-size: 18px;
+        }
+
+        .result-phone {
+            background: #EEF2FF;
+            color: #4F46E5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .result-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: start;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .info-label {
+            color: #6B7280;
+            min-width: 80px;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #111827;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #F3F4F6;
+            border-top: 3px solid #4F46E5;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #6B7280;
+            font-size: 14px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6B7280;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        .empty-text {
+            font-size: 14px;
+        }
+
+        /* Error Message */
+        .error-message {
+            display: none;
+            background: #FEE2E2;
+            color: #991B1B;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 20px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .error-message.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(17, 24, 39, 0.95);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            max-width: calc(100% - 40px);
+            text-align: center;
+        }
+
+        .toast.active {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 360px) {
+            .header h1 {
+                font-size: 18px;
+            }
+            
+            .stat-value {
+                font-size: 20px;
+            }
+            
+            .btn {
+                padding: 14px;
+                font-size: 15px;
+            }
+        }
+
+        /* Pull to refresh hint */
+        .refresh-hint {
+            text-align: center;
+            padding: 8px;
+            color: #6B7280;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <span>🔍</span>
+                Tra Cứu Số Điện Thoại
+            </h1>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <form class="search-form" id="searchForm">
+                <div class="input-group">
+                    <span class="search-icon">📱</span>
+                    <textarea 
+                        class="search-input" 
+                        id="searchInput" 
+                        placeholder="Nhập số điện thoại hoặc từ khóa...&#10;&#10;Hỗ trợ nhiều định dạng:&#10;• 0973039747&#10;• 84973039747&#10;• +84973039747&#10;&#10;Có thể nhập nhiều dòng để tìm hàng loạt"
+                        autocomplete="off"
+                    ></textarea>
+                </div>
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary" id="searchBtn">
+                        Tìm Kiếm
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="clearBtn">
+                        Xóa
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar" style="display: none;">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Kết quả</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="searchCount">0</div>
+                <div class="stat-label">Từ khóa</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="durationTime">0ms</div>
+                <div class="stat-label">Thời gian</div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage"></div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Đang tìm kiếm...</div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection">
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <div class="empty-title">Chưa có kết quả</div>
+                <div class="empty-text">Nhập số điện thoại hoặc từ khóa để bắt đầu tìm kiếm</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:3001'; // Thay đổi URL này khi deploy
+        
+        // Elements
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const statsBar = document.getElementById('statsBar');
+        const errorMessage = document.getElementById('errorMessage');
+        const toast = document.getElementById('toast');
+
+        // Event Listeners
+        searchForm.addEventListener('submit', handleSearch);
+        clearBtn.addEventListener('click', handleClear);
+
+        // Handle Search
+        async function handleSearch(e) {
+            e.preventDefault();
+            
+            const query = searchInput.value.trim();
+            
+            if (!query) {
+                showToast('⚠️ Vui lòng nhập từ khóa tìm kiếm');
+                return;
+            }
+
+            // Show loading
+            loading.classList.add('active');
+            resultsSection.innerHTML = '';
+            errorMessage.classList.remove('active');
+            statsBar.style.display = 'none';
+            searchBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                displayResults(data);
+                showToast(`✅ Tìm thấy ${data.count} kết quả`);
+                
+            } catch (error) {
+                console.error('Search error:', error);
+                showError(error.message || 'Lỗi kết nối đến server');
+                showEmptyState();
+            } finally {
+                loading.classList.remove('active');
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Display Results
+        function displayResults(data) {
+            const { count, keywordCount, duration_ms, data: results } = data;
+
+            // Update stats
+            document.getElementById('totalCount').textContent = count;
+            document.getElementById('searchCount').textContent = keywordCount;
+            document.getElementById('durationTime').textContent = `${duration_ms}ms`;
+            statsBar.style.display = count > 0 ? 'flex' : 'none';
+
+            // Clear results
+            resultsSection.innerHTML = '';
+
+            if (count === 0) {
+                showEmptyState('🔍 Không tìm thấy kết quả', 'Vui lòng thử từ khóa khác');
+                return;
+            }
+
+            // Display each result
+            results.forEach((item, index) => {
+                const card = createResultCard(item, index);
+                resultsSection.appendChild(card);
+            });
+        }
+
+        // Create Result Card
+        function createResultCard(item, index) {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.style.animationDelay = `${index * 0.05}s`;
+
+            card.innerHTML = `
+                <div class="result-header">
+                    <div class="result-id">#${item.Id || 'N/A'}</div>
+                    <div class="result-phone">${formatPhone(item.phone)}</div>
+                </div>
+                <div class="result-info">
+                    ${item.dpn ? `
+                        <div class="info-row">
+                            <span class="info-label">👤 Tên:</span>
+                            <span class="info-value">${escapeHtml(item.dpn)}</span>
+                        </div>
+                    ` : ''}
+                    ${item.uid ? `
+                        <div class="info-row">
+                            <span class="info-label">🆔 UID:</span>
+                            <span class="info-value">${escapeHtml(item.uid)}</span>
+                        </div>
+                    ` : ''}
+                    ${item.username ? `
+                        <div class="info-row">
+                            <span class="info-label">📧 Username:</span>
+                            <span class="info-value">${escapeHtml(item.username)}</span>
+                        </div>
+                    ` : ''}
+                    ${item.avt ? `
+                        <div class="info-row">
+                            <span class="info-label">🖼️ Avatar:</span>
+                            <span class="info-value">${escapeHtml(item.avt)}</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Format Phone Number
+        function formatPhone(phone) {
+            if (!phone) return 'N/A';
+            // Format: 84973039747 -> +84 973 039 747
+            if (phone.startsWith('84')) {
+                return `+${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5, 8)} ${phone.slice(8)}`;
+            }
+            return phone;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Show Empty State
+        function showEmptyState(title = 'Chưa có kết quả', text = 'Nhập số điện thoại hoặc từ khóa để bắt đầu tìm kiếm') {
+            resultsSection.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <div class="empty-title">${title}</div>
+                    <div class="empty-text">${text}</div>
+                </div>
+            `;
+        }
+
+        // Show Error
+        function showError(message) {
+            errorMessage.textContent = `❌ ${message}`;
+            errorMessage.classList.add('active');
+            setTimeout(() => {
+                errorMessage.classList.remove('active');
+            }, 5000);
+        }
+
+        // Show Toast
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('active');
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 3000);
+        }
+
+        // Handle Clear
+        function handleClear() {
+            searchInput.value = '';
+            resultsSection.innerHTML = '';
+            showEmptyState();
+            statsBar.style.display = 'none';
+            errorMessage.classList.remove('active');
+            searchInput.focus();
+        }
+
+        // Auto-focus on load
+        window.addEventListener('load', () => {
+            searchInput.focus();
+        });
+
+        // Prevent zoom on input focus (iOS)
+        document.addEventListener('touchend', (e) => {
+            if (e.target === searchInput) {
+                searchInput.style.fontSize = '16px';
+            }
+        });
+    </script>
+</body>
+</html>

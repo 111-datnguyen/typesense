@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm kiếm dữ liệu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #38a169;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Performance Stats */
+        .performance-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-card.cache {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-unit {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Results */
+        .results-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-count {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .cache-badge {
+            background: #48bb78;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .results-table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .results-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .results-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .error-message {
+            background: #f56565;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .performance-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .results-table {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Hệ thống tìm kiếm</h1>
+            <p>Tìm kiếm nhanh trong 1 triệu bản ghi</p>
+        </div>
+
+        <div class="search-box">
+            <form class="search-form" id="searchForm">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Nhập từ khóa tìm kiếm (uid, phone, dpn, avt1)..." 
+                    autocomplete="off"
+                >
+                <button type="submit" class="btn btn-primary" id="searchBtn">
+                    Tìm kiếm
+                </button>
+                <button type="button" class="btn btn-secondary" id="searchFtsBtn">
+                    Full-Text Search
+                </button>
+            </form>
+
+            <!-- Performance Statistics -->
+            <div class="performance-stats" id="performanceStats" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-label">Parsing</div>
+                    <div class="stat-value" id="statParsing">-</div>
+                    <div class="stat-unit">ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Cache Check</div>
+                    <div class="stat-value" id="statCache">-</div>
+                    <div class="stat-unit">ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Query Execution</div>
+                    <div class="stat-value" id="statQuery">-</div>
+                    <div class="stat-unit">ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tổng thời gian</div>
+                    <div class="stat-value" id="statTotal">-</div>
+                    <div class="stat-unit">ms</div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea;">Đang tìm kiếm...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMessage" style="display: none;" class="error-message"></div>
+
+            <!-- Results Info -->
+            <div id="resultsInfo" style="display: none;" class="results-info">
+                <div>
+                    <span class="results-count" id="resultsCount">0 kết quả</span>
+                    <span id="keywords"></span>
+                </div>
+                <span id="cacheBadge"></span>
+            </div>
+
+            <!-- Results Table -->
+            <div id="resultsContainer" style="display: none;" class="results-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>UID</th>
+                            <th>Phone</th>
+                            <th>DPN</th>
+                            <th>AVT1</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" style="display: none;" class="no-results">
+                <h3>😔 Không tìm thấy kết quả</h3>
+                <p>Vui lòng thử từ khóa khác</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchFtsBtn = document.getElementById('searchFtsBtn');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultsInfo = document.getElementById('resultsInfo');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsBody = document.getElementById('resultsBody');
+        const noResults = document.getElementById('noResults');
+        const performanceStats = document.getElementById('performanceStats');
+
+        // Performance stat elements
+        const statParsing = document.getElementById('statParsing');
+        const statCache = document.getElementById('statCache');
+        const statQuery = document.getElementById('statQuery');
+        const statTotal = document.getElementById('statTotal');
+
+        function showLoading() {
+            loading.style.display = 'block';
+            errorMessage.style.display = 'none';
+            resultsInfo.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            noResults.style.display = 'none';
+            performanceStats.style.display = 'none';
+            searchBtn.disabled = true;
+            searchFtsBtn.disabled = true;
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+            searchBtn.disabled = false;
+            searchFtsBtn.disabled = false;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function updatePerformanceStats(timestamps) {
+            if (!timestamps) return;
+
+            performanceStats.style.display = 'grid';
+            statParsing.textContent = timestamps.parsing || '-';
+            statCache.textContent = timestamps.cacheCheck || '-';
+            statQuery.textContent = timestamps.queryExecution || '-';
+            statTotal.textContent = timestamps.total || '-';
+
+            // Thêm màu sắc dựa trên hiệu suất
+            const totalTime = timestamps.total;
+            const totalCard = statTotal.parentElement;
+            if (totalTime < 100) {
+                totalCard.style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+            } else if (totalTime < 500) {
+                totalCard.style.background = 'linear-gradient(135deg, #ed8936 0%, #dd6b20 100%)';
+            } else {
+                totalCard.style.background = 'linear-gradient(135deg, #f56565 0%, #e53e3e 100%)';
+            }
+        }
+
+        function displayResults(data) {
+            // Update info
+            document.getElementById('resultsCount').textContent = `${data.count} kết quả`;
+            document.getElementById('keywords').textContent = 
+                data.keywords ? ` - Từ khóa: ${data.keywords.join(', ')}` : '';
+            
+            const cacheBadge = document.getElementById('cacheBadge');
+            if (data.fromCache) {
+                cacheBadge.innerHTML = '<span class="cache-badge">⚡ Từ Cache</span>';
+            } else {
+                cacheBadge.innerHTML = '';
+            }
+
+            resultsInfo.style.display = 'flex';
+
+            // Update performance stats
+            updatePerformanceStats(data.timestamps);
+
+            if (data.count === 0) {
+                noResults.style.display = 'block';
+                return;
+            }
+
+            // Display table
+            resultsContainer.style.display = 'block';
+            resultsBody.innerHTML = '';
+
+            data.data.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${row.uid || '-'}</td>
+                    <td>${row.phone || '-'}</td>
+                    <td>${row.dpn || '-'}</td>
+                    <td>${row.avt1 || '-'}</td>
+                `;
+                resultsBody.appendChild(tr);
+            });
+        }
+
+        async function performSearch(useFts = false) {
+            const keyword = searchInput.value.trim();
+            if (!keyword) {
+                showError('Vui lòng nhập từ khóa tìm kiếm!');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const endpoint = useFts ? '/api/search-fts' : '/api/search';
+                const response = await fetch(`${endpoint}?q=${encodeURIComponent(keyword)}`);
+                const data = await response.json();
+
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    updatePerformanceStats(data.timestamps);
+                } else {
+                    displayResults(data);
+                }
+            } catch (error) {
+                hideLoading();
+                showError('Lỗi kết nối: ' + error.message);
+            }
+        }
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            performSearch(false);
+        });
+
+        searchFtsBtn.addEventListener('click', () => {
+            performSearch(true);
+        });
+
+        // Auto focus on input
+        searchInput.focus();
+
+        // Enter to search
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                performSearch(false);
+            }
+        });
+    </script>
+</body>
+</html>

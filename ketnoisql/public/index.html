@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm kiếm dữ liệu - aquang1tr</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        #searchInput:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Results */
+        .results-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-count {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .results-table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .error-message {
+            background: #f56565;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .results-table {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Tìm kiếm dữ liệu</h1>
+            <p>Database: thuchanh | Table: aquang1tr</p>
+        </div>
+
+        <div class="search-box">
+            <!-- Search Form -->
+            <form class="search-form" id="searchForm">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Nhập từ khóa tìm kiếm (uid, phone, dpn, avt1)..." 
+                    autocomplete="off"
+                >
+                <button type="submit" class="btn btn-primary" id="searchBtn">
+                    Tìm kiếm
+                </button>
+            </form>
+
+            <!-- Performance Stats -->
+            <div class="stats" id="stats" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-label">Thời gian truy vấn</div>
+                    <div class="stat-value" id="statQuery">-</div>
+                    <div style="font-size: 12px; margin-top: 5px;">ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tổng thời gian</div>
+                    <div class="stat-value" id="statTotal">-</div>
+                    <div style="font-size: 12px; margin-top: 5px;">ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Kết quả</div>
+                    <div class="stat-value" id="statCount">-</div>
+                    <div style="font-size: 12px; margin-top: 5px;">records</div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea;">Đang tìm kiếm...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMessage" style="display: none;" class="error-message"></div>
+
+            <!-- Results Info -->
+            <div id="resultsInfo" style="display: none;" class="results-info">
+                <div>
+                    <span class="results-count" id="resultsCount">0 kết quả</span>
+                    <span id="keywords" style="margin-left: 10px; color: #666;"></span>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div id="resultsContainer" style="display: none;" class="results-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>UID</th>
+                            <th>Phone</th>
+                            <th>DPN</th>
+                            <th>AVT1</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" style="display: none;" class="no-results">
+                <h3>😔 Không tìm thấy kết quả</h3>
+                <p>Thử từ khóa khác</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultsInfo = document.getElementById('resultsInfo');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsBody = document.getElementById('resultsBody');
+        const noResults = document.getElementById('noResults');
+        const stats = document.getElementById('stats');
+
+        function showLoading() {
+            loading.style.display = 'block';
+            errorMessage.style.display = 'none';
+            resultsInfo.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            noResults.style.display = 'none';
+            stats.style.display = 'none';
+            searchBtn.disabled = true;
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+            searchBtn.disabled = false;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function updateStats(data) {
+            stats.style.display = 'grid';
+            document.getElementById('statQuery').textContent = data.timestamps.queryExecution || '-';
+            document.getElementById('statTotal').textContent = data.timestamps.total || '-';
+            document.getElementById('statCount').textContent = data.count || 0;
+        }
+
+        function displayResults(data) {
+            document.getElementById('resultsCount').textContent = `${data.count} kết quả`;
+            document.getElementById('keywords').textContent = `Từ khóa: "${data.keyword}"`;
+            
+            resultsInfo.style.display = 'flex';
+            updateStats(data);
+
+            if (data.count === 0) {
+                noResults.style.display = 'block';
+                return;
+            }
+
+            resultsContainer.style.display = 'block';
+            resultsBody.innerHTML = '';
+
+            data.data.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${row.uid || '-'}</td>
+                    <td>${row.phone || '-'}</td>
+                    <td>${row.dpn || '-'}</td>
+                    <td>${row.avt1 || '-'}</td>
+                `;
+                resultsBody.appendChild(tr);
+            });
+        }
+
+        async function performSearch() {
+            const keyword = searchInput.value.trim();
+            if (!keyword) {
+                showError('Vui lòng nhập từ khóa!');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(keyword)}`);
+                const data = await response.json();
+
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    if (data.timestamps) updateStats(data);
+                } else {
+                    displayResults(data);
+                }
+            } catch (error) {
+                hideLoading();
+                showError('Lỗi kết nối: ' + error.message);
+            }
+        }
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            performSearch();
+        });
+
+        searchInput.focus();
+    </script>
+</body>
+</html>

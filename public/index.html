@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cosmic SQL Search V3</title>
+
+<!-- VIEWPORT chuẩn cho mobile -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent; /* tắt highlight khi bấm trên mobile */
+    }
+    body { 
+        font-family: 'Segoe UI', Arial, sans-serif;
+        background: linear-gradient(135deg, #0b0b1a 0%, #1a1a3e 100%);
+        color: #c0f0ff;
+        min-height: 100vh;
+        padding: 20px 15px; /* giảm padding cho mobile */
+    }
+    .container {
+        max-width: 1300px;
+        margin: 0 auto;
+    }
+    h2 {
+        text-align: center;
+        color: #00c0ff;
+        font-size: 2em;
+        margin-bottom: 25px;
+        text-shadow: 0 0 15px rgba(0,192,255,0.5);
+    }
+    .search-box {
+        background: rgba(20,30,60,0.7);
+        padding: 25px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0,192,255,0.2);
+        border: 1px solid rgba(0,192,255,0.3);
+    }
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    /* Textarea fix zoom khi focus (mobile) */
+    textarea {
+        width: 100%;
+        min-height: 140px;
+        padding: 15px 18px;
+        font-size: 16px; /* QUAN TRỌNG để tránh bị zoom */
+        border-radius: 10px;
+        border: 2px solid #00c0ff;
+        background: rgba(10,10,30,0.9);
+        color: #c0f0ff;
+        resize: vertical;
+        line-height: 1.6;
+    }
+
+    textarea:focus {
+        border-color: #00ff88;
+        background: rgba(10,10,30,1);
+        box-shadow: 0 0 15px rgba(0,192,255,0.5);
+    }
+
+    button {
+        width: 100%;               /* MOBILE: auto full width */
+        padding: 15px 25px;
+        font-size: 17px;
+        font-weight: bold;
+        background: linear-gradient(135deg, #00c0ff 0%, #0080ff 100%);
+        border: none;
+        color: white;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(0,192,255,0.4);
+        transition: 0.25s;
+    }
+
+    button:hover {
+        background: linear-gradient(135deg, #00d4ff 0%, #0090ff 100%);
+        transform: translateY(-2px);
+    }
+
+    .info-text {
+        color: #80c0d0;
+        font-size: 14px;
+        margin-top: 10px;
+        text-align: center;
+    }
+    .info-highlight {
+        color: #00ff88;
+        font-weight: bold;
+    }
+
+    #resultArea {
+        margin-top: 30px;
+    }
+
+    .error-message {
+        text-align: center;
+        color: #ff6b6b;
+        padding: 20px;
+        margin-top: 20px;
+        border-radius: 10px;
+        background: rgba(255,107,107,0.1);
+    }
+
+    /* Bảng responsive cực mượt cho mobile */
+    .table-wrapper {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 500px;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch; /* iPhone smooth scroll */
+        border-radius: 8px;
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 650px; /* tránh vỡ bảng trên mobile */
+        background: rgba(15,20,40,0.95);
+    }
+
+    th {
+        padding: 12px;
+        background: #003366;
+        color: #c0f0ff;
+        font-size: 14px;
+        position: sticky;
+        top: 0;
+    }
+
+    td {
+        padding: 12px;
+        color: #a0d0e0;
+        border-bottom: 1px solid rgba(0,192,255,0.2);
+    }
+
+    tr:hover {
+        background: rgba(0,192,255,0.1);
+    }
+
+    /* MOBILE TỐI ƯU */
+    @media (max-width: 600px) {
+        h2 { font-size: 1.6em; }
+        .search-box { padding: 18px; }
+        textarea { font-size: 16px; }
+        button {
+            padding: 16px;
+            font-size: 18px;
+        }
+    }
+</style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>🔍 TRA CỨU DỮ LIỆU</h2>
+
+        <div class="search-box">
+            <form id="searchForm">
+                <textarea 
+                    id="searchInput"
+                    name="q"
+                    placeholder="Nhập danh sách UID, số điện thoại hoặc tên...&#10;Hỗ trợ nhập nhiều dòng:&#10;&#10;284033961&#10;271356147&#10;273614969"
+                    required
+                ></textarea>
+
+                <button type="submit" id="searchBtn">🚀 Tìm kiếm</button>
+            </form>
+
+            <p class="info-text">
+                💡 Bạn có thể <span class="info-highlight">copy–paste nhiều dòng</span> cùng lúc
+            </p>
+        </div>
+
+        <div id="resultArea"></div>
+    </div>
+
+<script>
+    const searchForm = document.getElementById('searchForm');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput');
+    const resultArea = document.getElementById('resultArea');
+
+    searchForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const keyword = searchInput.value.trim();
+        if (!keyword) return;
+
+        searchBtn.disabled = true;
+        searchBtn.textContent = '⏳ Đang tìm...';
+
+        resultArea.innerHTML = `
+            <div class="error-message">
+                <h3>⏳ Đang tìm kiếm...</h3>
+            </div>
+        `;
+
+        try {
+            const res = await fetch(`/api/search?q=${encodeURIComponent(keyword)}`);
+            const data = await res.json();
+
+            if (data.error) {
+                resultArea.innerHTML = `
+                    <div class="error-message"><h3>❌ ${data.error}</h3></div>
+                `;
+                return;
+            }
+
+            if (data.count === 0) {
+                resultArea.innerHTML = `
+                    <div class="error-message">
+                        <h3>❌ Không tìm thấy kết quả</h3>
+                        <p>Đã tìm với ${data.keywordCount} từ khóa</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Tạo header
+            const headers = Object.keys(data.data[0]).filter(h => h.toLowerCase() !== "username");
+            const headerHTML = headers.map(h => `<th>${h}</th>`).join("");
+
+            const rowHTML = data.data.map(row => {
+                return `<tr>${headers.map(h => `<td>${row[h] ?? ""}</td>`).join("")}</tr>`;
+            }).join("");
+
+            resultArea.innerHTML = `
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr>${headerHTML}</tr></thead>
+                        <tbody>${rowHTML}</tbody>
+                    </table>
+                </div>
+            `;
+
+        } catch (err) {
+            resultArea.innerHTML = `
+                <div class="error-message"><h3>⚠️ Lỗi: ${err.message}</h3></div>
+            `;
+        }
+
+        searchBtn.disabled = false;
+        searchBtn.textContent = '🚀 Tìm kiếm';
+    });
+</script>
+
+</body>
+</html>
